@@ -500,6 +500,24 @@ class FinanceScreen(QWidget):
         secili_hareket = hareketler[satir]
         
         menu = QMenu(self)
+        menu.setStyleSheet("""
+            QMenu {
+                background-color: #ffffff;
+                color: #333333;
+                border: 1px solid #cccccc;
+                border-radius: 5px;
+                padding: 5px;
+            }
+            QMenu::item {
+                padding: 8px 25px;
+                background-color: transparent;
+            }
+            QMenu::item:selected {
+                background-color: #0078D7; /* Seçili olduğunda mavi */
+                color: white;
+                border-radius: 3px;
+            }
+        """)
         
         # Sadece tutar düzenleme ve silme olduğu için
         btn_duzenle = menu.addAction("İşlemi Düzenle")

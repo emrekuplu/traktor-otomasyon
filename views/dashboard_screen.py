@@ -148,6 +148,13 @@ class DashboardScreen(QWidget):
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setStyleSheet(f"background-color: {BG_COLOR};")
 
+        # EventBus abonelikleri
+        from core.events import event_bus
+        event_bus.urun_degisti.connect(self.kpi_yenile)
+        event_bus.stok_degisti.connect(self.kpi_yenile)
+        if hasattr(event_bus, 'tekil_stok_guncellendi'):
+            event_bus.tekil_stok_guncellendi.connect(lambda uid, stk: self.kpi_yenile())
+
         root = QVBoxLayout(self)
         root.setContentsMargins(50, 40, 50, 50)
         root.setSpacing(0)

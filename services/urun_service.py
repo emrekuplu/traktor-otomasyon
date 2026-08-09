@@ -138,8 +138,7 @@ class UrunService:
                 self._repo.stok_hareket_ekle(urun_id, islem_tipi, abs(fark), aciklama)
 
         self._repo.stok_guncelle(urun_id, yeni_stok)
-        event_bus.urun_degisti.emit()
-        event_bus.stok_degisti.emit()
+        event_bus.tekil_stok_guncellendi.emit(urun_id, yeni_stok)
 
     def urun_guncelle(
         self,

@@ -27,6 +27,7 @@ class EventBus(QObject):
     # ── Sinyaller ─────────────────────────────────────────────────────────────
     urun_degisti = pyqtSignal()
     stok_degisti = pyqtSignal()
+    tekil_stok_guncellendi = pyqtSignal(int, int) # urun_id, yeni_stok
     satis_yapildi = pyqtSignal()
     islem_silindi = pyqtSignal()
     cari_eklendi = pyqtSignal()

@@ -142,10 +142,10 @@ class CartItemWidget(QFrame):
         btn_minus.clicked.connect(lambda: on_miktar_degis(self.urun_id, -1))
         layout.addWidget(btn_minus)
 
-        miktar_lbl = BodyLabel(str(self.miktar))
-        miktar_lbl.setAlignment(Qt.AlignCenter)
-        miktar_lbl.setFixedWidth(30)
-        layout.addWidget(miktar_lbl)
+        self.miktar_lbl = BodyLabel(str(self.miktar))
+        self.miktar_lbl.setAlignment(Qt.AlignCenter)
+        self.miktar_lbl.setFixedWidth(30)
+        layout.addWidget(self.miktar_lbl)
 
         btn_plus = PushButton("+")
         btn_plus.setFixedSize(34, 34)
@@ -155,10 +155,16 @@ class CartItemWidget(QFrame):
 
         # Ara Toplam
         ara_toplam = self.miktar * urun.get("satis_fiyati", 0.0)
-        fiyat_lbl = StrongBodyLabel(para_formatla(ara_toplam))
-        fiyat_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        fiyat_lbl.setFixedWidth(100)
-        layout.addWidget(fiyat_lbl)
+        self.fiyat_lbl = StrongBodyLabel(para_formatla(ara_toplam))
+        self.fiyat_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.fiyat_lbl.setFixedWidth(100)
+        layout.addWidget(self.fiyat_lbl)
+
+    def miktar_guncelle(self, yeni_miktar):
+        self.miktar = yeni_miktar
+        self.miktar_lbl.setText(str(self.miktar))
+        ara_toplam = self.miktar * self.urun.get("satis_fiyati", 0.0)
+        self.fiyat_lbl.setText(para_formatla(ara_toplam))
 
         # Sil Butonu
         btn_sil = PushButton("🗑")
@@ -189,6 +195,8 @@ class OrderScreen(QWidget):
         # EventBus abonelikleri
         event_bus.urun_degisti.connect(self._verileri_yukle)
         event_bus.stok_degisti.connect(self._verileri_yukle)
+        if hasattr(event_bus, 'tekil_stok_guncellendi'):
+            event_bus.tekil_stok_guncellendi.connect(self._verileri_yukle)
 
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setStyleSheet(f"background-color: {BG_COLOR};")
@@ -368,6 +376,18 @@ class OrderScreen(QWidget):
     def _verileri_yukle(self):
         self.tum_urunler = self._service.tum_urunleri_getir()
         self._filtrele(self.search_input.text())
+        
+        # Eğer sepetimizdeki bir ürün veritabanından silinmişse sepetten çıkar
+        gecerli_id_listesi = {u["id"] for u in self.tum_urunler}
+        silinecekler = []
+        for urun_id in self.cart:
+            if urun_id not in gecerli_id_listesi:
+                silinecekler.append(urun_id)
+        
+        if silinecekler:
+            for uid in silinecekler:
+                del self.cart[uid]
+            self._sepet_guncelle()
 
     def _filtrele(self, metin: str):
         # Akıcı olması için mevcut widget'ları temizle
@@ -396,23 +416,38 @@ class OrderScreen(QWidget):
         urun_id = urun["id"]
         if urun_id in self.cart:
             self.cart[urun_id]["miktar"] += 1
+            self._kismi_sepet_guncelle(urun_id, self.cart[urun_id]["miktar"])
         else:
             self.cart[urun_id] = {"urun": urun, "miktar": 1}
-        self._sepet_guncelle()
+            self._sepet_guncelle()
 
     def _sepet_miktar_degistir(self, urun_id: int, degisim: int):
         if urun_id in self.cart:
             yeni = self.cart[urun_id]["miktar"] + degisim
             if yeni <= 0:
                 del self.cart[urun_id]
+                self._sepet_guncelle()
             else:
                 self.cart[urun_id]["miktar"] = yeni
-            self._sepet_guncelle()
+                self._kismi_sepet_guncelle(urun_id, yeni)
 
     def _sepetten_sil(self, urun_id: int):
         if urun_id in self.cart:
             del self.cart[urun_id]
             self._sepet_guncelle()
+
+    def _kismi_sepet_guncelle(self, urun_id: int, yeni_miktar: int):
+        # Arayüzdeki ilgili CartItemWidget'i bulup sadece onu güncelle
+        for i in range(self.cart_layout.count()):
+            item = self.cart_layout.itemAt(i)
+            widget = item.widget() if hasattr(item, "widget") else item
+            if isinstance(widget, CartItemWidget) and widget.urun_id == urun_id:
+                widget.miktar_guncelle(yeni_miktar)
+                break
+        
+        # Genel toplamı güncelle
+        toplam = sum(data["miktar"] * data["urun"].get("satis_fiyati", 0.0) for data in self.cart.values())
+        self.lbl_toplam.setText(f"Genel Toplam: {para_formatla(toplam)}")
 
     def _sepet_guncelle(self):
         # Arayüzü temizle
