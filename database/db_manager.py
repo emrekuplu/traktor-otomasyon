@@ -63,12 +63,35 @@ class DbManager:
                     urun_id INTEGER NOT NULL,
                     islem_tipi TEXT NOT NULL,
                     miktar INTEGER NOT NULL,
-                    tarih DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    tarih DATETIME DEFAULT (datetime('now', 'localtime')),
                     FOREIGN KEY(urun_id) REFERENCES urunler(id)
                 )
             """)
 
-            # Cariler tablosunu siliyoruz/pasife alıyoruz (artık düz metin tutacağız)
+            # ── Yeni Cari Sistemi ──────────────────────────────────────────────
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS cariler (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ad_soyad TEXT UNIQUE NOT NULL,
+                    tip TEXT NOT NULL,
+                    telefon TEXT,
+                    bakiye REAL NOT NULL DEFAULT 0.0,
+                    ozel_not TEXT,
+                    eklenme_tarihi DATETIME DEFAULT (datetime('now', 'localtime'))
+                )
+            """)
+
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS cari_hareketleri (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    cari_id INTEGER NOT NULL,
+                    islem_tipi TEXT NOT NULL,
+                    tutar REAL NOT NULL,
+                    aciklama TEXT,
+                    tarih DATETIME DEFAULT (datetime('now', 'localtime')),
+                    FOREIGN KEY(cari_id) REFERENCES cariler(id)
+                )
+            """)
 
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS kasalar (
@@ -96,7 +119,7 @@ class DbManager:
                     indirim REAL DEFAULT 0.0,
                     net_tutar REAL NOT NULL,
                     odeme_durumu TEXT NOT NULL, -- 'ODENDI', 'KISMEN', 'ODENMEDI'
-                    tarih DATETIME DEFAULT CURRENT_TIMESTAMP
+                    tarih DATETIME DEFAULT (datetime('now', 'localtime'))
                 )
             """)
 
@@ -122,7 +145,7 @@ class DbManager:
                     kasa_id INTEGER,
                     banka_id INTEGER,
                     tutar REAL NOT NULL,
-                    tarih DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    tarih DATETIME DEFAULT (datetime('now', 'localtime')),
                     FOREIGN KEY(satis_id) REFERENCES satislar(id),
                     FOREIGN KEY(kasa_id) REFERENCES kasalar(id),
                     FOREIGN KEY(banka_id) REFERENCES bankalar(id)
@@ -156,6 +179,11 @@ class DbManager:
             stok_hareketleri_cols = [row[1] for row in cursor.execute("PRAGMA table_info(stok_hareketleri)").fetchall()]
             if "aciklama" not in stok_hareketleri_cols:
                 cursor.execute("ALTER TABLE stok_hareketleri ADD COLUMN aciklama TEXT DEFAULT ''")
+                
+            # cariler tablosunda ozel_not kontrolü
+            cariler_cols = [row[1] for row in cursor.execute("PRAGMA table_info(cariler)").fetchall()]
+            if "ozel_not" not in cariler_cols:
+                cursor.execute("ALTER TABLE cariler ADD COLUMN ozel_not TEXT DEFAULT ''")
 
             # ── Eski kayıtların düzeltilmesi (Migration) ───────────────────────
             cursor.execute("UPDATE urunler SET marka = 'Diğer' WHERE marka IS NULL OR marka = ''")

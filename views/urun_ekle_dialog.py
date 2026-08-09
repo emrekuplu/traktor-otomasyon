@@ -14,14 +14,14 @@ from qfluentwidgets import (
     StrongBodyLabel, PrimaryPushButton, PushButton,
     LineEdit, SpinBox, ComboBox, InfoBar, DoubleSpinBox, BodyLabel
 )
-from constants import CARD_BG, TEXT_MUTED, MARKALAR_FORM
+from constants import CARD_BG, TEXT_MUTED, MARKALAR_FORM, YEDEK_PARCA_KATEGORILERI
 from services.urun_service import UrunService
 
 
 class UrunDuzenleDialog(QDialog):
     """Mevcut ürünü düzenleme diyalogu – yalnızca arayüz."""
 
-    def __init__(self, kategoriler, urun_id, ad, kod, kategori, stok,
+    def __init__(self, urun_id, ad, kod, kategori, stok,
                  resim_yolu: str = "", marka: str = "Diğer",
                  alis_fiyati: float = 0.0, satis_fiyati: float = 0.0,
                  alt_kategori: str = "Yok",
@@ -57,9 +57,8 @@ class UrunDuzenleDialog(QDialog):
         form_layout.addRow(BodyLabel("Ürün Kodu:"), self.input_kod)
 
         self.input_kategori = ComboBox()
-        kat_listesi = [k for k in kategoriler if k != "Tüm Kategoriler"]
-        self.input_kategori.addItems(kat_listesi)
-        if kategori in kat_listesi:
+        self.input_kategori.addItems(YEDEK_PARCA_KATEGORILERI)
+        if kategori in YEDEK_PARCA_KATEGORILERI:
             self.input_kategori.setCurrentText(kategori)
         form_layout.addRow(BodyLabel("Kategori:"), self.input_kategori)
 
@@ -196,7 +195,7 @@ class UrunDuzenleDialog(QDialog):
 class UrunEkleDialog(QDialog):
     """Yeni ürün ekleme diyalogu – yalnızca arayüz ve form verisi toplama."""
 
-    def __init__(self, kategoriler, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Yeni Ürün Ekle")
         self.setFixedSize(440, 530)
@@ -224,7 +223,7 @@ class UrunEkleDialog(QDialog):
         form_layout.addRow(BodyLabel("Ürün Kodu:"), self.input_kod)
 
         self.input_kategori = ComboBox()
-        self.input_kategori.addItems([k for k in kategoriler if k != "Tüm Kategoriler"])
+        self.input_kategori.addItems(YEDEK_PARCA_KATEGORILERI)
         form_layout.addRow(BodyLabel("Kategori:"), self.input_kategori)
 
         self.input_alt_kategori = ComboBox()

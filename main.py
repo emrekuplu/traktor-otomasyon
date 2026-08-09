@@ -26,7 +26,6 @@ if hasattr(Qt, 'HighDpiScaleFactorRoundingPolicy'):
     QApplication.setHighDpiScaleFactorRoundingPolicy(
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
     )
-
 from qfluentwidgets import setTheme, Theme
 
 from constants import BG_COLOR, IDX_LOGIN, IDX_DASH, IDX_STOCK, IDX_FINANCE, IDX_ORDER, IDX_CRITICAL, get_data_path

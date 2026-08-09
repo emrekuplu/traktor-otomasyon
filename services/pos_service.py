@@ -68,16 +68,18 @@ class PosService:
 
         fis_no = self._generate_fis_no()
 
+        simdi = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
         with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             
             # 1. Satış Başlığı (satislar)
             cursor.execute(
                 """
-                INSERT INTO satislar (fis_no, musteri_adi, toplam_tutar, indirim, net_tutar, odeme_durumu) 
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO satislar (fis_no, musteri_adi, toplam_tutar, indirim, net_tutar, odeme_durumu, tarih) 
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (fis_no, musteri_adi, toplam_tutar, indirim, net_tutar, odeme_durumu)
+                (fis_no, musteri_adi, toplam_tutar, indirim, net_tutar, odeme_durumu, simdi)
             )
             satis_id = cursor.lastrowid
             
@@ -102,8 +104,8 @@ class PosService:
                 
                 # Stok hareketi (ÇIKIŞ - SATIŞ)
                 cursor.execute(
-                    "INSERT INTO stok_hareketleri (urun_id, islem_tipi, miktar, aciklama) VALUES (?, 'ÇIKIŞ', ?, ?)",
-                    (urun_id, miktar, f"Satış: {fis_no}")
+                    "INSERT INTO stok_hareketleri (urun_id, islem_tipi, miktar, aciklama, tarih) VALUES (?, 'ÇIKIŞ', ?, ?, ?)",
+                    (urun_id, miktar, f"Satış: {fis_no}", simdi)
                 )
                 
                 # Satış detayı ekle
@@ -137,10 +139,10 @@ class PosService:
                 # Ya da 'VERESIYE' adında bir ödeme kaydı tutulabilir
                 cursor.execute(
                     """
-                    INSERT INTO odemeler (satis_id, musteri_adi, odeme_tipi, kasa_id, banka_id, tutar)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO odemeler (satis_id, musteri_adi, odeme_tipi, kasa_id, banka_id, tutar, tarih)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (satis_id, musteri_adi, odeme_tipi, kasa_id, banka_id, tutar)
+                    (satis_id, musteri_adi, odeme_tipi, kasa_id, banka_id, tutar, simdi)
                 )
                 
             # 4. Cari Bakiye Güncelleme (Borçlandırma) kaldırıldı.
@@ -148,10 +150,10 @@ class PosService:
                 # Ekstra veresiye kaydı log için eklenebilir
                 cursor.execute(
                     """
-                    INSERT INTO odemeler (satis_id, musteri_adi, odeme_tipi, tutar)
-                    VALUES (?, ?, 'VERESIYE', ?)
+                    INSERT INTO odemeler (satis_id, musteri_adi, odeme_tipi, tutar, tarih)
+                    VALUES (?, ?, 'VERESIYE', ?, ?)
                     """,
-                    (satis_id, musteri_adi, eksik_tutar)
+                    (satis_id, musteri_adi, eksik_tutar, simdi)
                 )
                 
             # `with closing` blok sonunda otomatik COMMIT, hata varsa otomatik ROLLBACK çalışır.
@@ -183,9 +185,10 @@ class PosService:
                 # Stok artır
                 cursor.execute("UPDATE urunler SET stok = stok + ? WHERE id = ?", (miktar, urun_id))
                 # Stok hareketi iadesi
+                simdi = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 cursor.execute(
-                    "INSERT INTO stok_hareketleri (urun_id, islem_tipi, miktar, aciklama) VALUES (?, 'GİRİŞ', ?, 'Satış İptali')",
-                    (urun_id, miktar)
+                    "INSERT INTO stok_hareketleri (urun_id, islem_tipi, miktar, aciklama, tarih) VALUES (?, 'GİRİŞ', ?, 'Satış İptali', ?)",
+                    (urun_id, miktar, simdi)
                 )
                 
             # 3. Tablolardan satırları sil

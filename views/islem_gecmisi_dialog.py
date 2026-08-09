@@ -447,7 +447,13 @@ class IslemGecmisiDialog(QDialog):
             self.tablo.setItem(row, COL_CHK, chk)
 
             # ── Tarih ─────────────────────────────────────────────────────────
-            tarih_str = (h.get("tarih") or "")[:16]
+            tarih_db = h.get("tarih") or ""
+            if len(tarih_db) >= 16:
+                yil, ay, gun = tarih_db[0:4], tarih_db[5:7], tarih_db[8:10]
+                saat = tarih_db[11:16]
+                tarih_str = f"{gun}.{ay}.{yil} {saat}"
+            else:
+                tarih_str = tarih_db
             self._hucre_ekle(row, COL_TARIH, tarih_str, Qt.AlignCenter)
 
             # ── İşlem Tipi ────────────────────────────────────────────────────

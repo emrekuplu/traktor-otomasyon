@@ -16,7 +16,7 @@ from qfluentwidgets import (
     FlowLayout, SearchLineEdit, ComboBox, InfoBar, CaptionLabel,
     IconWidget, FluentIcon, StrongBodyLabel, IndeterminateProgressBar
 )
-from constants import BG_COLOR, TEXT_MUTED, ANA_MARKALAR
+from constants import BG_COLOR, TEXT_MUTED, ANA_MARKALAR, YEDEK_PARCA_KATEGORILERI
 from services.urun_service import UrunService
 from views.urun_ekle_dialog import UrunEkleDialog
 from views.urun_karti import UrunKarti
@@ -193,6 +193,7 @@ class StockScreen(QWidget):
         top_bar.addWidget(self.arama, stretch=3)
 
         self.kat_filtresi = ComboBox()
+        self.kat_filtresi.addItems(["Tüm Kategoriler"] + YEDEK_PARCA_KATEGORILERI)
         self.kat_filtresi.setFixedHeight(38)
         self.kat_filtresi.currentIndexChanged.connect(self._filtrele)
         top_bar.addWidget(self.kat_filtresi, stretch=2)
@@ -368,7 +369,6 @@ class StockScreen(QWidget):
         self.baslik_lbl.setText(baslik)
 
         # ── 3. Yeni kartları oluştur ve layout'a ekle ─────────────────────────
-        kategoriler = {"Tüm Kategoriler"}
         for u in urunler:
             kart = UrunKarti(
                 u["id"], u["ad"], u["kod"], u["kategori"], u["stok"],
@@ -381,16 +381,8 @@ class StockScreen(QWidget):
             )
             self.flow.addWidget(kart)
             self.kart_listesi.append(kart)
-            kategoriler.add(u["kategori"])
 
-        # ── 4. Kategori filtresini güncelle ───────────────────────────────────
-        self.kat_filtresi.blockSignals(True)
-        self.kat_filtresi.clear()
-        diger_kat = sorted(k for k in kategoriler if k != "Tüm Kategoriler")
-        self.kat_filtresi.addItems(["Tüm Kategoriler"] + diger_kat)
-        self.kat_filtresi.blockSignals(False)
-
-        # ── 5. Qt layout boyutlarını ve filtreyi gecikmeli güncelle ──────────
+        # ── 4. Qt layout boyutlarını ve filtreyi gecikmeli güncelle ──────────
         # FlowLayout, widget'ların gerçek boyutlarını event loop döndükten
         # sonra hesaplar; 50 ms'lik gecikme bu hesaplamaya alan tanır.
         QTimer.singleShot(50, self._gecikmeli_layout_guncelle)
@@ -404,10 +396,7 @@ class StockScreen(QWidget):
 
     def _pencere_ac_ve_ekle(self):
         """Yeni ürün ekleme diyalogunu açar."""
-        # Veritabanındaki tüm benzersiz kategorileri çekiyoruz ki
-        # sadece aktif markanın kategorileriyle kısıtlı kalmasın.
-        mevcut_kategoriler = self._service.kategorileri_getir()
-        dialog = UrunEkleDialog(mevcut_kategoriler, self.window())
+        dialog = UrunEkleDialog(parent=self.window())
 
         # Aktif marka varsa ComboBox'ı önceden seç
         if self._aktif_marka and self._aktif_marka not in ("Tüm Markalar", "Diğer Markalar"):

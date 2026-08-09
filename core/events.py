@@ -29,6 +29,8 @@ class EventBus(QObject):
     stok_degisti = pyqtSignal()
     satis_yapildi = pyqtSignal()
     islem_silindi = pyqtSignal()
+    cari_eklendi = pyqtSignal()
+    cari_islem_yapildi = pyqtSignal()
 
 # Global nesne
 event_bus = EventBus()

@@ -58,7 +58,7 @@ class PosRepository:
                 'STOK' AS tip, sh.id, 
                 CASE WHEN sh.islem_tipi = 'GİRİŞ' THEN 'STOK_ARTIS' ELSE 'STOK_AZALIS' END AS odeme_tipi,
                 0.0 AS tutar, sh.tarih, NULL AS satis_id,
-                sh.aciklama AS cari_ad, '-' AS kasa_ad, '-' AS banka_ad,
+                '-' AS cari_ad, '-' AS kasa_ad, '-' AS banka_ad,
                 '-' AS fis_no
             FROM stok_hareketleri sh
             WHERE sh.aciklama LIKE 'Stok Artırma%' OR sh.aciklama LIKE 'Stok Azaltma%'

@@ -357,10 +357,8 @@ class UrunKarti(SimpleCardWidget):
 
     def _duzenle_ac(self):
         """Düzenleme diyaloğunu açar; kaydet veya sil işlemini servise iletir."""
-        mevcut_kat = self._service.kategorileri_getir()
-
         dialog = UrunDuzenleDialog(
-            mevcut_kat, self.urun_id, self.urun_adi,
+            self.urun_id, self.urun_adi,
             self.urun_kodu, self.kategori, self.stok_adedi,
             resim_yolu=self._resim_yolu,
             marka=self.marka,

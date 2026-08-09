@@ -55,13 +55,32 @@ LOGOLAR_KLASORU = get_resource_path("resources/marka_logolari")
 IKON_KLASORU = get_resource_path("resources/icons")
 
 # ── Marka Sistemi ─────────────────────────────────────────────────────────────
+TRAKTOR_MARKALARI = [
+    "Massey Ferguson", "New Holland", "Ford", "John Deere", "Steyr", 
+    "Başak", "Tümosan", "Hattat", "Valtra", "Solis", "Erkunt", 
+    "Perkins", "Landini", "Zetor", "Case IH", "Same", "Deutz-Fahr", 
+    "Fiat", "Kubota", "McCormick", "David Brown", "Claas", "Universal"
+]
+
+YEDEK_PARCA_KATEGORILERI = [
+    "Motor Aksamı", "Filtre Aksamı", "Debriyaj Aksamı", "Şanzıman Aksamı",
+    "Hidrolik Aksamı", "Kuyruk Mili ve PTO Aksamı", "Defransiyel ve 4x4 Aksamı",
+    "Fren ve El Fren Aksamı", "Ön Düzen Aksamı", "Direksiyon Aksamı",
+    "Rot Aksamı", "Jantlar ve Lastik Aksamı", "Mazot ve Yakıt Aksamı",
+    "Soğutma Aksamı", "Egzoz Aksamı", "Elektrik ve Aydınlatma Aksamı",
+    "Gösterge ve Kilometre Aksamı", "Kaporta Aksamı", "Kabin Aksamı",
+    "Oturak ve Koltuk Aksamı", "Çeki ve Tertibatı Aksamı", 
+    "Rulmanlar (Bilyalar)", "Keçeler ve Contalar", "Aksesuar ve Hırdavat",
+    "Zirai Aletler", "Genel / Diğer"
+]
+
 # Vitrin ekranındaki 9 ana marka
 ANA_MARKALAR = [
     "Fiat", "Ford", "Massey Ferguson", "Steyr",
     "New Holland", "Same", "Deutz Fahr", "Erkunt", "Başak",
 ]
-# Form dropdown'ında gösterilecek tam liste
-MARKALAR_FORM = ANA_MARKALAR + ["Diğer"]
+# Form dropdown'ında gösterilecek tam liste (TRAKTOR_MARKALARI baz alınarak)
+MARKALAR_FORM = sorted(list(set(TRAKTOR_MARKALARI + ANA_MARKALAR))) + ["Diğer"]
 
 # Her marka için vitrin rengi ve emoji ikonu
 MARKA_TEMA: dict[str, tuple[str, str, str]] = {
