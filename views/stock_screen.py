@@ -9,14 +9,13 @@
 from PyQt5.QtCore import Qt, QTimer, QThread, pyqtSignal
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QScrollArea,
-    QFrame, QDialog, QStackedWidget, QLabel
+    QFrame, QDialog, QStackedWidget
 )
 from qfluentwidgets import (
     SubtitleLabel, PrimaryPushButton, PushButton,
-    FlowLayout, SearchLineEdit, ComboBox, InfoBar, CaptionLabel,
-    IconWidget, FluentIcon, StrongBodyLabel, IndeterminateProgressBar
+    FlowLayout, SearchLineEdit, ComboBox, InfoBar, IconWidget, FluentIcon, StrongBodyLabel, IndeterminateProgressBar
 )
-from constants import BG_COLOR, TEXT_MUTED, ANA_MARKALAR, YEDEK_PARCA_KATEGORILERI
+from constants import BG_COLOR, TEXT_MUTED, YEDEK_PARCA_KATEGORILERI
 from services.urun_service import UrunService
 from views.urun_ekle_dialog import UrunEkleDialog
 from views.urun_karti import UrunKarti

@@ -4,7 +4,7 @@
 # =============================================================================
 
 import os
-from PyQt5.QtCore import Qt, QSize
+from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QColor, QPixmap
 from PyQt5.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel
 from PyQt5.QtWidgets import QGraphicsDropShadowEffect

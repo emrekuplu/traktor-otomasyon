@@ -195,36 +195,7 @@ class DbManager:
                     dosya_adi = os.path.basename(resim_yolu)
                     cursor.execute("UPDATE urunler SET resim_yolu = ? WHERE id = ?", (dosya_adi, uid))
 
-            # ── Örnek veri (sadece tablo boşsa) ───────────────────────────────
-            cursor.execute("SELECT COUNT(*) FROM urunler")
-            if cursor.fetchone()[0] == 0:
-                ornekler = [
-                    # ── Filtre Grubu ──────────────────────────────────────────
-                    ("MF 240 Yağ Filtresi (Orijinal)",       "MF-240-YF",   "Filtre Grubu",           45, None),
-                    ("Fiat 480 Mazot Filtresi",               "FT-480-MF",   "Filtre Grubu",           30, None),
-                    ("New Holland TD65 Hava Filtresi",        "NH-TD65-HF",  "Filtre Grubu",           22, None),
-                    # ── Motor & Yakıt Sistemi ─────────────────────────────────
-                    ("Fiat 640 Piston Gömlek Seti",           "FT-640-PG",   "Motor & Yakıt Sistemi",   4, None),
-                    ("Fiat 480 Devirdaim Pompası",            "FT-480-DP",   "Motor & Yakıt Sistemi",   0, None),
-                    ("MF 285 Mazot Pompası (Yüksek Basınç)", "MF-285-MP",   "Motor & Yakıt Sistemi",   7, None),
-                    # ── Debriyaj & Şanzıman ───────────────────────────────────
-                    ("New Holland TT65 Debriyaj Balatası",   "NH-TT65-DB",  "Debriyaj & Şanzıman",    8, None),
-                    ("MF 285 Kuyruk Mili Dişlisi",           "MF-285-KM",   "Debriyaj & Şanzıman",    3, None),
-                    # ── Hidrolik & Kaporta ────────────────────────────────────
-                    ("Steyr 8073 Hidrolik Pompa",             "ST-8073-HP",  "Hidrolik & Kaporta",      5, None),
-                    ("Tümosan 8095 Hidrolik Salmastra Seti", "TM-8095-HS",  "Hidrolik & Kaporta",     14, None),
-                    # ── Ön Düzen & Fren ───────────────────────────────────────
-                    ("Massey Ferguson 285 Rot Başı",          "MF-285-RB",   "Ön Düzen & Fren",        14, None),
-                    ("Tümosan 8095 Fren Balatası",            "TM-8095-FB",  "Ön Düzen & Fren",        20, None),
-                    # ── Elektrik & Aydınlatma ─────────────────────────────────
-                    ("John Deere 5075E Marş Motoru",          "JD-5075-MM",  "Elektrik & Aydınlatma",   6, None),
-                    ("MF 240 Tepe Lambası (LED)",             "MF-240-TL",   "Elektrik & Aydınlatma",  18, None),
-                    ("New Holland TD100 Çamurluk Sinyali",   "NH-TD100-CS", "Elektrik & Aydınlatma",  12, None),
-                ]
-                cursor.executemany(
-                    "INSERT INTO urunler (ad, kod, kategori, stok, resim_yolu) VALUES (?, ?, ?, ?, ?)",
-                    ornekler,
-                )
+
 
             # ── Varsayılan Kasa ve Banka ───────────────────────────────────────
             cursor.execute("SELECT COUNT(*) FROM kasalar")

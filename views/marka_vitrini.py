@@ -6,7 +6,7 @@
 # =============================================================================
 
 import os
-from PyQt5.QtCore import Qt, QSize
+from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QColor, QPixmap
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
@@ -18,8 +18,7 @@ from qfluentwidgets import (
     SubtitleLabel, PushButton, SearchLineEdit
 )
 from constants import (
-    BG_COLOR, CARD_BG, TEXT_MUTED,
-    ANA_MARKALAR, MARKA_TEMA, VITRIN_DIGER_RENK, VITRIN_TUM_RENK,
+    BG_COLOR, CARD_BG, ANA_MARKALAR, MARKA_TEMA, VITRIN_DIGER_RENK, VITRIN_TUM_RENK,
     LOGOLAR_KLASORU
 )
 from services.urun_service import UrunService
@@ -280,7 +279,8 @@ class MarkaVitrini(QWidget):
             self._grid_layout.addWidget(kart, satir, sutun)
 
         # ── Özel Kutular Satırı ────────────────────────────────────────────────
-        ozel_satir = (len(ANA_MARKALAR) + self.SUTUN_SAYISI - 1) // self.SUTUN_SAYISI
+        idx_diger = len(ANA_MARKALAR)
+        idx_tum = len(ANA_MARKALAR) + 1
 
         bg_d, fg_d, em_d = VITRIN_DIGER_RENK
         kart_diger = MarkaKarti(
@@ -311,9 +311,12 @@ class MarkaVitrini(QWidget):
             on_click=self._on_filtre_vitrini_sec,
         )
 
-        self._grid_layout.addWidget(kart_diger, ozel_satir, 0)
-        self._grid_layout.addWidget(kart_tum,   ozel_satir, 1)
-        self._grid_layout.addWidget(kart_filtreler, ozel_satir, 2)
+        self._grid_layout.addWidget(kart_diger, idx_diger // self.SUTUN_SAYISI, idx_diger % self.SUTUN_SAYISI)
+        self._grid_layout.addWidget(kart_tum,   idx_tum // self.SUTUN_SAYISI, idx_tum % self.SUTUN_SAYISI)
+        
+        # Filtreleri bir sonraki satırın ortasına yerleştir
+        filtre_satir = (idx_tum // self.SUTUN_SAYISI) + 1
+        self._grid_layout.addWidget(kart_filtreler, filtre_satir, 1)
 
         # Sütunlara eşit genişlik ver
         for c in range(self.SUTUN_SAYISI):

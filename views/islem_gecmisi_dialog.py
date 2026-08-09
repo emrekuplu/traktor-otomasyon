@@ -191,15 +191,13 @@ class IslemGecmisiDialog(QDialog):
 
         hdr = self.tablo.horizontalHeader()
         hdr.setSectionResizeMode(COL_CHK,   QHeaderView.Fixed)
-        hdr.setSectionResizeMode(COL_TARIH, QHeaderView.Fixed)
-        hdr.setSectionResizeMode(COL_ISLEM, QHeaderView.Fixed)
+        hdr.setSectionResizeMode(COL_TARIH, QHeaderView.ResizeToContents)
+        hdr.setSectionResizeMode(COL_ISLEM, QHeaderView.ResizeToContents)
         hdr.setSectionResizeMode(COL_AD,    QHeaderView.Stretch)
-        hdr.setSectionResizeMode(COL_KOD,   QHeaderView.Fixed)
+        hdr.setSectionResizeMode(COL_KOD,   QHeaderView.Interactive)
         hdr.setSectionResizeMode(COL_MIK,   QHeaderView.Fixed)
 
         self.tablo.setColumnWidth(COL_CHK,   36)
-        self.tablo.setColumnWidth(COL_TARIH, 145)
-        self.tablo.setColumnWidth(COL_ISLEM, 110)
         self.tablo.setColumnWidth(COL_KOD,   120)
         self.tablo.setColumnWidth(COL_MIK,   80)
 

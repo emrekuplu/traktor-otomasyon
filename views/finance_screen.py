@@ -95,9 +95,16 @@ class FinanceScreen(QWidget):
         left_layout.addLayout(left_header)
 
         # Tedarikçiler Tablosu
+        ted_header_row = QHBoxLayout()
         lbl_tedarikciler = QLabel("🏢 Tedarikçiler")
         lbl_tedarikciler.setStyleSheet("font-size: 18px; font-weight: bold; margin-top: 8px; margin-bottom: 4px; color: #111827;")
-        left_layout.addWidget(lbl_tedarikciler)
+        ted_header_row.addWidget(lbl_tedarikciler)
+        ted_header_row.addStretch()
+        self.lbl_tedarikci_toplam = QLabel("")
+        self.lbl_tedarikci_toplam.setStyleSheet("font-size: 12px; margin-top: 8px; margin-bottom: 4px;")
+        self.lbl_tedarikci_toplam.setTextFormat(Qt.RichText)
+        ted_header_row.addWidget(self.lbl_tedarikci_toplam)
+        left_layout.addLayout(ted_header_row)
 
         self.table_tedarikciler = TableWidget()
         self.table_tedarikciler.setColumnCount(3)
@@ -109,9 +116,16 @@ class FinanceScreen(QWidget):
         left_layout.addWidget(self.table_tedarikciler)
         
         # Müşteriler Tablosu
+        mus_header_row = QHBoxLayout()
         lbl_musteriler = QLabel("👥 Müşteriler")
         lbl_musteriler.setStyleSheet("font-size: 18px; font-weight: bold; margin-top: 16px; margin-bottom: 4px; color: #111827;")
-        left_layout.addWidget(lbl_musteriler)
+        mus_header_row.addWidget(lbl_musteriler)
+        mus_header_row.addStretch()
+        self.lbl_musteri_toplam = QLabel("")
+        self.lbl_musteri_toplam.setStyleSheet("font-size: 12px; margin-top: 16px; margin-bottom: 4px;")
+        self.lbl_musteri_toplam.setTextFormat(Qt.RichText)
+        mus_header_row.addWidget(self.lbl_musteri_toplam)
+        left_layout.addLayout(mus_header_row)
 
         self.table_musteriler = TableWidget()
         self.table_musteriler.setColumnCount(3)
@@ -180,6 +194,12 @@ class FinanceScreen(QWidget):
         self.btn_mal_verdik.clicked.connect(lambda: self._islem_ac('MAL_VERDIK'))
         detay_top.addWidget(self.btn_mal_verdik)
         
+        # 1.5. 🛠️ İşçilik Ücreti (Mor)
+        self.btn_iscilik = PushButton("🛠️ İşçilik Ücreti")
+        self.btn_iscilik.setStyleSheet("color: #7C3AED;") # Mor
+        self.btn_iscilik.clicked.connect(lambda: self._islem_ac('ISCILIK'))
+        detay_top.addWidget(self.btn_iscilik)
+        
         # 2. 📥 Veresiye Mal Aldık (Turuncu/Uyarı)
         self.btn_mal_aldik = PushButton("📥 Mal Aldık")
         self.btn_mal_aldik.setStyleSheet("color: #D97706;") # Turuncu
@@ -209,15 +229,12 @@ class FinanceScreen(QWidget):
         self.table_ekstre.setColumnCount(4)
         self.table_ekstre.setHorizontalHeaderLabels(["Tarih", "İşlem Tipi", "Açıklama", "Tutar"])
         ekstre_header = self.table_ekstre.horizontalHeader()
-        ekstre_header.setSectionResizeMode(0, QHeaderView.Interactive)
-        ekstre_header.setSectionResizeMode(1, QHeaderView.Interactive)
-        ekstre_header.setSectionResizeMode(2, QHeaderView.Interactive)
+        ekstre_header.setSectionResizeMode(0, QHeaderView.ResizeToContents) # Tarih tamamen sığsın
+        ekstre_header.setSectionResizeMode(1, QHeaderView.ResizeToContents) # İşlem Tipi sığsın
+        ekstre_header.setSectionResizeMode(2, QHeaderView.Stretch)          # Açıklama boşluğu doldursun
         ekstre_header.setSectionResizeMode(3, QHeaderView.Interactive)
         
-        self.table_ekstre.setColumnWidth(0, 140)  # Tarih
-        self.table_ekstre.setColumnWidth(1, 150)  # İşlem Tipi
-        self.table_ekstre.setColumnWidth(2, 180)  # Açıklama
-        self.table_ekstre.setColumnWidth(3, 130)  # Tutar
+        self.table_ekstre.setColumnWidth(3, 130)  # Tutar için başlangıç genişliği
         self.table_ekstre.setSelectionBehavior(QTableWidget.SelectRows)
         self.table_ekstre.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table_ekstre.customContextMenuRequested.connect(self._ekstre_menu_goster)
@@ -307,6 +324,25 @@ class FinanceScreen(QWidget):
         tedarikciler = [c for c in cariler if c.get("tip") == "Tedarikçi"]
         musteriler = [c for c in cariler if c.get("tip") != "Tedarikçi"]
         
+        # ── Toplam bakiye hesaplaması ──────────────────────────────────────────
+        ted_borcumuz = 0.0
+        ted_alacagimiz = 0.0
+        for c in tedarikciler:
+            b = c.get("bakiye", 0.0) or 0.0
+            if b < 0:
+                ted_borcumuz += abs(b)
+            elif b > 0:
+                ted_alacagimiz += b
+
+        mus_borcumuz = 0.0
+        mus_alacagimiz = 0.0
+        for c in musteriler:
+            b = c.get("bakiye", 0.0) or 0.0
+            if b < 0:
+                mus_borcumuz += abs(b)
+            elif b > 0:
+                mus_alacagimiz += b
+        
         self.table_tedarikciler.blockSignals(True)
         self.table_musteriler.blockSignals(True)
         
@@ -349,8 +385,21 @@ class FinanceScreen(QWidget):
         else:
             self._cari_detay_yukle()
 
+        # ── Özet etiketlerini güncelle ────────────────────────────────────────
+        self.lbl_tedarikci_toplam.setText(
+            f"<span style='color:#DC2626;'>Borcumuz: {ted_borcumuz:,.2f} ₺</span>"
+            f" &nbsp;|&nbsp; "
+            f"<span style='color:#059669;'>Alacağımız: {ted_alacagimiz:,.2f} ₺</span>"
+        )
+        self.lbl_musteri_toplam.setText(
+            f"<span style='color:#DC2626;'>Borcumuz: {mus_borcumuz:,.2f} ₺</span>"
+            f" &nbsp;|&nbsp; "
+            f"<span style='color:#059669;'>Alacağımız: {mus_alacagimiz:,.2f} ₺</span>"
+        )
+
     def _tabloyu_doldur(self, tablo, veriler):
         tablo.setRowCount(len(veriler))
+
         for i, c in enumerate(veriler):
             ad_item = QTableWidgetItem(c["ad_soyad"])
             ad_item.setData(Qt.UserRole, c["id"])
@@ -469,6 +518,9 @@ class FinanceScreen(QWidget):
             elif tip == 'MAL_ALDIK':
                 tip_str = "📥 Mal Aldık"
                 color = Qt.darkYellow
+            elif tip == 'ISCILIK':
+                tip_str = "🛠️ İşçilik Ücreti"
+                color = Qt.darkMagenta
             else:
                 tip_str = tip
                 

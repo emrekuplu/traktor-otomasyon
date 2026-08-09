@@ -37,7 +37,6 @@ from views.finance_screen import FinanceScreen
 from views.order_screen import OrderScreen
 from views.kritik_urunler import KritikUrunlerScreen
 from views.islem_gecmisi_dialog import IslemGecmisiDialog
-from views.islem_gecmisi_dialog import IslemGecmisiDialog
 
 
 class MainWindow(QWidget):
@@ -144,13 +143,9 @@ def global_exception_handler(exc_type, exc_value, exc_traceback):
         msg = QMessageBox()
         msg.setIcon(QMessageBox.Critical)
         msg.setWindowTitle("Kritik Hata")
-        msg.setText("Uygulamada beklenmedik bir hata oluştu!")
+        msg.setText("Beklenmedik bir hata oluştu. Hata log dosyasına kaydedildi. Çalışmaya devam edebilirsiniz.")
         msg.setInformativeText(f"Hata detayı '{log_yolu}' dosyasına kaydedildi.\n\nHata mesajı: {exc_value}")
         msg.exec_()
-    else:
-        print(f"Kritik Hata: {exc_value}\nLog: {log_yolu}")
-        
-    sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@
 
 import os
 from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtGui import QPixmap, QColor
+from PyQt5.QtGui import QPixmap
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QApplication
 )
@@ -334,26 +334,40 @@ class UrunKarti(SimpleCardWidget):
     # ── Olay İşleyiciler ─────────────────────────────────────────────────────
 
     def _stok_ekle(self):
-        self.stok_adedi += 1
-        self._stok_guncelle_ui()
-        InfoBar.success(
-            "Stok +1", f"{self.urun_adi} → {self.stok_adedi} adet",
-            duration=1200, parent=self.window()
-        )
+        self.btn_artir.setEnabled(False)
+        self.btn_azalt.setEnabled(False)
+        QApplication.processEvents()
+        try:
+            self.stok_adedi += 1
+            self._stok_guncelle_ui()
+            InfoBar.success(
+                "Stok +1", f"{self.urun_adi} → {self.stok_adedi} adet",
+                duration=1200, parent=self.window()
+            )
+        finally:
+            self.btn_artir.setEnabled(True)
+            self.btn_azalt.setEnabled(True)
 
     def _stok_azalt(self):
-        if self.stok_adedi <= 0:
+        self.btn_artir.setEnabled(False)
+        self.btn_azalt.setEnabled(False)
+        QApplication.processEvents()
+        try:
+            if self.stok_adedi <= 0:
+                InfoBar.warning(
+                    "Uyarı", "Stok zaten 0, daha fazla düşürülemez.",
+                    duration=1500, parent=self.window()
+                )
+                return
+            self.stok_adedi -= 1
+            self._stok_guncelle_ui()
             InfoBar.warning(
-                "Uyarı", "Stok zaten 0, daha fazla düşürülemez.",
-                duration=1500, parent=self.window()
+                "Stok −1", f"{self.urun_adi} → {self.stok_adedi} adet",
+                duration=1200, parent=self.window()
             )
-            return
-        self.stok_adedi -= 1
-        self._stok_guncelle_ui()
-        InfoBar.warning(
-            "Stok −1", f"{self.urun_adi} → {self.stok_adedi} adet",
-            duration=1200, parent=self.window()
-        )
+        finally:
+            self.btn_artir.setEnabled(True)
+            self.btn_azalt.setEnabled(True)
 
     def _duzenle_ac(self):
         """Düzenleme diyaloğunu açar; kaydet veya sil işlemini servise iletir."""

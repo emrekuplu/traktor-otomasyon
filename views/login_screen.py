@@ -76,11 +76,6 @@ class LoginScreen(QWidget):
         self.btn_login.setFixedHeight(46)
         self.btn_login.clicked.connect(self._attempt_login)
         layout.addWidget(self.btn_login)
-
-        hint = CaptionLabel("Demo: admin / admin")
-        hint.setAlignment(Qt.AlignCenter)
-        hint.setStyleSheet(f"color: {TEXT_MUTED}; background: transparent;")
-        layout.addWidget(hint)
         return card
 
     def _attempt_login(self):

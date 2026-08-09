@@ -29,8 +29,8 @@ def para_formatla(deger: float) -> str:
         return "0,00 ₺"
 
 # ── Kimlik Doğrulama ─────────────────────────────────────────────────────────
-DEMO_USERNAME = "admin"
-DEMO_PASSWORD = "admin"
+DEMO_USERNAME = "anıloto"
+DEMO_PASSWORD = "261135"
 
 # ── Veritabanı ────────────────────────────────────────────────────────────────
 DB_PATH = os.path.join(get_data_path(), "traktor_mete_v2.db")
@@ -74,10 +74,10 @@ YEDEK_PARCA_KATEGORILERI = [
     "Zirai Aletler", "Genel / Diğer"
 ]
 
-# Vitrin ekranındaki 9 ana marka
+# Vitrin ekranındaki ana markalar
 ANA_MARKALAR = [
     "Fiat", "Ford", "Massey Ferguson", "Steyr",
-    "New Holland", "Same", "Deutz Fahr", "Erkunt", "Başak",
+    "New Holland", "Same", "Deutz Fahr", "Erkunt", "Başak", "Tümosan"
 ]
 # Form dropdown'ında gösterilecek tam liste (TRAKTOR_MARKALARI baz alınarak)
 MARKALAR_FORM = sorted(list(set(TRAKTOR_MARKALARI + ANA_MARKALAR))) + ["Diğer"]
@@ -94,6 +94,7 @@ MARKA_TEMA: dict[str, tuple[str, str, str]] = {
     "Deutz Fahr":       ("#DCFCE7", "#166534", "🌿"),
     "Erkunt":           ("#E0E7FF", "#3730A3", "🔷"),
     "Başak":            ("#FFF7ED", "#C2410C", "🌾"),
+    "Tümosan":          ("#CCFBF1", "#0F766E", "🚜"),
 }
 # Özel kutular
 VITRIN_DIGER_RENK = ("#F3F4F6", "#374151", "📦")

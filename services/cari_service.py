@@ -1,6 +1,7 @@
 import sqlite3
 from typing import List, Dict, Any
 from database.db_manager import DbManager
+from contextlib import closing
 from core.events import event_bus
 
 class CariService:
@@ -20,7 +21,7 @@ class CariService:
         query += " ORDER BY ad_soyad ASC"
         
         sonuclar = []
-        with DbManager.baglanti_al() as conn:
+        with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(query, params)
             
@@ -38,7 +39,7 @@ class CariService:
 
     def cari_ekle(self, ad_soyad: str, tip: str, telefon: str, ozel_not: str = "") -> Dict[str, Any]:
         """Yeni bir cari (Müşteri/Tedarikçi) ekler."""
-        with DbManager.baglanti_al() as conn:
+        with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             try:
                 cursor.execute(
@@ -65,7 +66,7 @@ class CariService:
             ORDER BY tarih DESC
         """
         sonuclar = []
-        with DbManager.baglanti_al() as conn:
+        with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(query, (cari_id,))
             
@@ -89,7 +90,7 @@ class CariService:
         if tutar <= 0:
             raise ValueError("Tutar 0'dan büyük olmalıdır.")
             
-        with DbManager.baglanti_al() as conn:
+        with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             
             # 1. Hareketi kaydet
@@ -103,7 +104,7 @@ class CariService:
             # 'TAHSILAT' (Müşteri borcunu getirdi, para aldık) -> Bakiye azalır (-), Kasa artar (+)
             # 'ODEME' (Toptancıya borcumuzu ödedik, para verdik) -> Bakiye artar (+), Kasa azalır (-)
             
-            if islem_tipi == 'MAL_VERDIK':
+            if islem_tipi in ('MAL_VERDIK', 'ISCILIK'):
                 bakiye_farki = tutar
                 kasa_farki = 0
             elif islem_tipi == 'MAL_ALDIK':
@@ -142,7 +143,7 @@ class CariService:
         """İşlem yaparken seçilecek kasaları getirir."""
         query = "SELECT id, ad FROM kasalar ORDER BY id ASC"
         sonuclar = []
-        with DbManager.baglanti_al() as conn:
+        with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(query)
             for row in cursor.fetchall():
@@ -151,7 +152,7 @@ class CariService:
 
     def cari_not_guncelle(self, cari_id: int, yeni_not: str):
         """Belirtilen carinin özel notunu günceller."""
-        with DbManager.baglanti_al() as conn:
+        with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 "UPDATE cariler SET ozel_not = ? WHERE id = ?",
@@ -164,7 +165,7 @@ class CariService:
                 event_bus.cari_islem_yapildi.emit()
 
     def cari_guncelle(self, cari_id: int, ad_soyad: str, tip: str, telefon: str, ozel_not: str = ""):
-        with DbManager.baglanti_al() as conn:
+        with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 "UPDATE cariler SET ad_soyad = ?, tip = ?, telefon = ?, ozel_not = ? WHERE id = ?",
@@ -175,7 +176,7 @@ class CariService:
                 event_bus.cari_islem_yapildi.emit()
 
     def cari_sil(self, cari_id: int):
-        with DbManager.baglanti_al() as conn:
+        with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute("DELETE FROM cari_hareketleri WHERE cari_id = ?", (cari_id,))
             cursor.execute("DELETE FROM cariler WHERE id = ?", (cari_id,))
@@ -184,7 +185,7 @@ class CariService:
                 event_bus.cari_islem_yapildi.emit()
 
     def cari_hareket_sil(self, hareket_id: int, kasa_id: int = 1):
-        with DbManager.baglanti_al() as conn:
+        with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             
             # Hareketi bul
@@ -196,7 +197,7 @@ class CariService:
             cari_id, islem_tipi, tutar = row
             
             # Ters etkiyi hesapla
-            if islem_tipi == 'MAL_VERDIK':
+            if islem_tipi in ('MAL_VERDIK', 'ISCILIK'):
                 bakiye_farki = -tutar
                 kasa_farki = 0
             elif islem_tipi == 'MAL_ALDIK':
@@ -236,7 +237,7 @@ class CariService:
         if yeni_tutar <= 0:
             raise ValueError("Tutar 0'dan büyük olmalıdır.")
             
-        with DbManager.baglanti_al() as conn:
+        with closing(DbManager.baglanti_al()) as conn, conn:
             cursor = conn.cursor()
             
             cursor.execute("SELECT cari_id, islem_tipi, tutar FROM cari_hareketleri WHERE id = ?", (hareket_id,))
@@ -247,7 +248,7 @@ class CariService:
             cari_id, islem_tipi, eski_tutar = row
             
             # Önce eski tutarın etkisini geri al (ters çevir)
-            if islem_tipi == 'MAL_VERDIK':
+            if islem_tipi in ('MAL_VERDIK', 'ISCILIK'):
                 eski_bakiye_farki = -eski_tutar
                 eski_kasa_farki = 0
             elif islem_tipi == 'MAL_ALDIK':
@@ -264,7 +265,7 @@ class CariService:
                 eski_kasa_farki = 0
                 
             # Sonra yeni tutarın etkisini ekle
-            if islem_tipi == 'MAL_VERDIK':
+            if islem_tipi in ('MAL_VERDIK', 'ISCILIK'):
                 yeni_bakiye_farki = yeni_tutar
                 yeni_kasa_farki = 0
             elif islem_tipi == 'MAL_ALDIK':

@@ -98,17 +98,19 @@ class CariIslemDialog(QDialog):
     def __init__(self, cari_id: int, cari_adi: str, islem_tipi: str, parent=None):
         super().__init__(parent)
         self.cari_id = cari_id
-        self.islem_tipi = islem_tipi # 'TAHSILAT', 'ODEME', 'MAL_VERDIK', 'MAL_ALDIK'
+        self.islem_tipi = islem_tipi # 'TAHSILAT', 'ODEME', 'MAL_VERDIK', 'MAL_ALDIK', 'ISCILIK'
         self.service = CariService()
         
         if islem_tipi == 'TAHSILAT':
-            baslik = "Para Alma İşlemi"
+            baslik = "Tahsilat Al - " + cari_adi
         elif islem_tipi == 'ODEME':
-            baslik = "Para Verme İşlemi"
+            baslik = "Ödeme Yap - " + cari_adi
         elif islem_tipi == 'MAL_VERDIK':
-            baslik = "Veresiye Mal Verme İşlemi"
+            baslik = "Mal / Ürün Ver - " + cari_adi
+        elif islem_tipi == 'ISCILIK':
+            baslik = "İşçilik Ücreti Ekle - " + cari_adi
         elif islem_tipi == 'MAL_ALDIK':
-            baslik = "Veresiye Mal Alma İşlemi"
+            baslik = "Mal / Ürün Al - " + cari_adi
         else:
             baslik = "İşlem"
             

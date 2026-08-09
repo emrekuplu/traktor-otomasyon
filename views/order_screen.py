@@ -3,7 +3,7 @@ from PyQt5.QtCore import Qt, pyqtSignal, QTimer
 from PyQt5.QtGui import QColor, QPixmap
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QScrollArea, QFrame,
-    QLabel, QSplitter, QGridLayout, QSizePolicy
+    QLabel, QSplitter, QGridLayout, QSizePolicy, QApplication
 )
 from PyQt5.QtWidgets import QGraphicsDropShadowEffect
 from qfluentwidgets import (
@@ -160,12 +160,6 @@ class CartItemWidget(QFrame):
         self.fiyat_lbl.setFixedWidth(100)
         layout.addWidget(self.fiyat_lbl)
 
-    def miktar_guncelle(self, yeni_miktar):
-        self.miktar = yeni_miktar
-        self.miktar_lbl.setText(str(self.miktar))
-        ara_toplam = self.miktar * self.urun.get("satis_fiyati", 0.0)
-        self.fiyat_lbl.setText(para_formatla(ara_toplam))
-
         # Sil Butonu
         btn_sil = PushButton("🗑")
         btn_sil.setFixedSize(32, 32)
@@ -173,6 +167,12 @@ class CartItemWidget(QFrame):
         btn_sil.setCursor(Qt.PointingHandCursor)
         btn_sil.clicked.connect(lambda: on_sil(self.urun_id))
         layout.addWidget(btn_sil)
+
+    def miktar_guncelle(self, yeni_miktar):
+        self.miktar = yeni_miktar
+        self.miktar_lbl.setText(str(self.miktar))
+        ara_toplam = self.miktar * self.urun.get("satis_fiyati", 0.0)
+        self.fiyat_lbl.setText(para_formatla(ara_toplam))
 
 
 class OrderScreen(QWidget):
@@ -374,7 +374,11 @@ class OrderScreen(QWidget):
         self._verileri_yukle()
 
     def _verileri_yukle(self):
-        self.tum_urunler = self._service.tum_urunleri_getir()
+        try:
+            self.tum_urunler = self._service.tum_urunleri_getir()
+        except Exception as e:
+            InfoBar.error(title="Veri Hatası", content=f"Ürünler yüklenirken hata: {str(e)}", parent=self, duration=4000)
+            return
         self._filtrele(self.search_input.text())
         
         # Eğer sepetimizdeki bir ürün veritabanından silinmişse sepetten çıkar
@@ -398,23 +402,38 @@ class OrderScreen(QWidget):
                 widget.deleteLater()
 
         metin = metin.lower()
-        eklenen = 0
         for u in self.tum_urunler:
             ad = (u.get("ad") or "").lower()
             kod = (u.get("kod") or "").lower()
             if not metin or metin in ad or metin in kod:
                 kart = PosUrunKarti(u, on_click=self._sepete_ekle)
                 self.flow_layout.addWidget(kart)
-                eklenen += 1
-                if eklenen > 50:  # Performans için max 50 ürün göster
-                    break
-                    
+                
         # FlowLayout'un yüksekliğini güncellemesi için
         self.flow_layout.update()
 
     def _sepete_ekle(self, urun: dict):
+        # Stok kontrolü: Sepete stok=0 ürün eklenemez
+        if urun.get("stok", 0) <= 0:
+            InfoBar.warning(
+                title="Stok Yok",
+                content=f"'{urun.get('ad', '')}' ürününün stoğu tükenmiş!",
+                parent=self,
+                duration=2000,
+            )
+            return
         urun_id = urun["id"]
         if urun_id in self.cart:
+            # Sepetteki miktar stok adedini geçmesin
+            mevcut_miktar = self.cart[urun_id]["miktar"]
+            if mevcut_miktar >= urun.get("stok", 0):
+                InfoBar.warning(
+                    title="Yetersiz Stok",
+                    content=f"'{urun.get('ad', '')}' için yeterli stok yok! (Mevcut: {urun.get('stok', 0)})",
+                    parent=self,
+                    duration=2000,
+                )
+                return
             self.cart[urun_id]["miktar"] += 1
             self._kismi_sepet_guncelle(urun_id, self.cart[urun_id]["miktar"])
         else:
@@ -514,6 +533,12 @@ class OrderScreen(QWidget):
             # Veresiye satışlarda tahsilat sıfır
             pass
 
+        # Butonları kilitle (Spam koruması)
+        self.btn_nakit.setEnabled(False)
+        self.btn_kredi.setEnabled(False)
+        self.btn_veresiye.setEnabled(False)
+        QApplication.processEvents()
+        
         try:
             # Satışı tamamla (Transaction + EventBus Trigger)
             self._pos_service.satis_yap(sepet_items, odemeler, indirim=0.0, musteri_adi=musteri_adi)
@@ -529,4 +554,9 @@ class OrderScreen(QWidget):
 
         except Exception as e:
             InfoBar.error(title="Hata", content=f"İşlem sırasında hata oluştu:\n{str(e)}", parent=self, duration=4000)
+        finally:
+            # İşlem bitince butonları geri aç
+            self.btn_nakit.setEnabled(True)
+            self.btn_kredi.setEnabled(True)
+            self.btn_veresiye.setEnabled(True)
 
