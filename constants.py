@@ -71,7 +71,7 @@ YEDEK_PARCA_KATEGORILERI = [
     "Gösterge ve Kilometre Aksamı", "Kaporta Aksamı", "Kabin Aksamı",
     "Oturak ve Koltuk Aksamı", "Çeki ve Tertibatı Aksamı", 
     "Rulmanlar (Bilyalar)", "Keçeler ve Contalar", "Aksesuar ve Hırdavat",
-    "Zirai Aletler", "Genel / Diğer"
+    "Zirai Aletler", "Lamba Çeşitleri", "Filtre Çeşitleri", "Genel / Diğer"
 ]
 
 # Vitrin ekranındaki ana markalar

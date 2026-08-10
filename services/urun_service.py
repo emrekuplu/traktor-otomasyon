@@ -36,6 +36,11 @@ class UrunService:
         """Belirli alt kategoriye ait ürünleri döndürür."""
         return self._repo.alt_kategoriye_gore_getir(alt_kategori)
 
+    def kategoriye_gore_getir(self, kategori: str) -> list[dict]:
+        """Belirli ana kategoriye ait ürünleri döndürür (kategori kolonu)."""
+        return self._repo.kategoriye_gore_getir(kategori)
+
+
     def diger_markalari_getir(self) -> list[dict]:
         """Ana 9 marka listesinde bulunmayan tüm ürünleri döndürür."""
         return self._repo.diger_markalari_getir(ANA_MARKALAR)
@@ -47,6 +52,11 @@ class UrunService:
     def marka_sayilarini_getir(self) -> dict[str, int]:
         """Her markadaki ürün adedini {marka: adet} dict olarak döndürür."""
         return self._repo.marka_sayilarini_getir()
+
+    def kategori_sayilarini_getir(self) -> dict[str, int]:
+        """Her kategorideki ürün adedini {kategori: adet} dict olarak döndürür."""
+        return self._repo.kategori_sayilarini_getir()
+
 
     def kpi_getir(self) -> dict:
         """

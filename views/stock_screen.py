@@ -35,6 +35,7 @@ def _opaque_widget(parent=None, color: str = BG_COLOR) -> QWidget:
 SAYFA_VITRIN  = 0
 SAYFA_URUNLER = 1
 SAYFA_FILTRE_VITRINI = 2
+SAYFA_LAMBA_VITRINI  = 3
 
 
 # =============================================================================
@@ -53,19 +54,30 @@ class UrunYuklemeThread(QThread):
     def __init__(self, service: UrunService,
                  aktif_marka: str | None,
                  aktif_filtre_tipi: str | None,
+                 aktif_vitrin_kategori: str | None = None,
                  parent=None):
         super().__init__(parent)
         self._service = service
         self._aktif_marka = aktif_marka
         self._aktif_filtre_tipi = aktif_filtre_tipi
+        self._aktif_vitrin_kategori = aktif_vitrin_kategori
 
     def run(self):
         """Arka planda çalışır – GUI thread'ini BLOKLMAZ."""
         try:
             marka = self._aktif_marka
             filtre_tipi = self._aktif_filtre_tipi
+            vitrin_kat = self._aktif_vitrin_kategori
 
-            if filtre_tipi is not None:
+            if vitrin_kat is not None:
+                # Vitrin kategorisi: WHERE kategori = ? ("Lamba Çeşitleri" vb.)
+                urunler = self._service.kategoriye_gore_getir(vitrin_kat)
+                if "Lamba" in vitrin_kat:
+                    baslik = f"💡  {vitrin_kat}"
+                else:
+                    baslik = f"⚙️  {vitrin_kat}"
+            elif filtre_tipi is not None:
+                # Filtre Vitrini: WHERE alt_kategori = ? ("Hava Filtresi" vb.)
                 urunler = self._service.alt_kategoriye_gore_getir(filtre_tipi)
                 baslik = f"⚙️  {filtre_tipi}"
             elif marka is None or marka == "Tüm Markalar":
@@ -102,8 +114,9 @@ class StockScreen(QWidget):
         super().__init__(parent)
         self._go_back = go_back
         self._service = UrunService()
-        self._aktif_marka: str | None = None   # "Tüm Markalar" / "Diğer" / "Fiat" vb.
-        self._aktif_filtre_tipi: str | None = None
+        self._aktif_marka: str | None = None           # "Tüm Markalar" / "Diğer" / "Fiat" vb.
+        self._aktif_filtre_tipi: str | None = None     # Filtre Vitrini'nden gelen alt_kategori
+        self._aktif_vitrin_kategori: str | None = None # Vitrin kategorisi ("Lamba Çeşitleri" vb.)
         self.kart_listesi: list[UrunKarti] = []
         self._yukleme_thread: UrunYuklemeThread | None = None  # Aktif thread referansı
 
@@ -144,6 +157,7 @@ class StockScreen(QWidget):
             go_back=go_back,
             on_marka_sec=self._marka_secildi,
             on_filtre_vitrini_sec=self._filtre_vitrini_secildi,
+            on_lamba_vitrini_sec=self._lamba_vitrini_secildi,
         )
         self.stack.addWidget(self.vitrin)
 
@@ -156,6 +170,10 @@ class StockScreen(QWidget):
             on_filtre_sec=self._filtre_secildi
         )
         self.stack.addWidget(self.filtre_vitrin_ekrani)
+
+        # ── Sayfa 3: Lamba Vitrini (doğrudan filtre olarak) ────────────────────
+        # Lamba seçimi doğrudan ürün listesine yönlendirir; ayrı bir vitrin sayfasına gerek yok.
+        # SAYFA_LAMBA_VITRINI sabiti ileride vitrin ekranı eklenirse kullanılabilir.
 
         self.stack.setCurrentIndex(SAYFA_VITRIN)
 
@@ -261,19 +279,28 @@ class StockScreen(QWidget):
         self.verileri_yukle()
 
     def _canli_guncelle(self):
-        """Arka planda EventBus tetiklendiğinde veriyi yeniler."""
-        # Eğer vitrin ekranındaysak sadece vitrini yenile
-        if self.stack.currentIndex() == SAYFA_VITRIN:
-            self.vitrin.yenile()
-        elif self.stack.currentIndex() == SAYFA_URUNLER:
+        """Arka planda EventBus tetiklendiğinde veriyi yeniler.
+        Not: Vitrin sayaçları MarkaVitrini'nin kendi EventBus bağlantısı
+        tarafından otomatik güncellenir; burada sadece ürün listesi güncellenir.
+        """
+        if self.stack.currentIndex() == SAYFA_URUNLER:
             self.verileri_yukle()
 
     def _filtre_vitrini_secildi(self):
         self.stack.setCurrentIndex(SAYFA_FILTRE_VITRINI)
 
+    def _lamba_vitrini_secildi(self):
+        """Lamba Çeşitleri kutusu tıklandığında: kategori = 'Lamba Çeşitleri' filtrele."""
+        self._aktif_marka = None
+        self._aktif_filtre_tipi = None
+        self._aktif_vitrin_kategori = "Lamba Çeşitleri"
+        self.stack.setCurrentIndex(SAYFA_URUNLER)
+        self.verileri_yukle()
+
     def _filtre_secildi(self, filtre_tipi: str):
         self._aktif_marka = None
         self._aktif_filtre_tipi = filtre_tipi
+        self._aktif_vitrin_kategori = None
         self.stack.setCurrentIndex(SAYFA_URUNLER)
         self.verileri_yukle()
 
@@ -282,7 +309,12 @@ class StockScreen(QWidget):
 
     def _vitrine_don(self):
         """'Markalara Dön' veya 'Filtrelere Dön' butonuna basıldığında döner."""
-        if self._aktif_filtre_tipi is not None:
+        if self._aktif_vitrin_kategori is not None:
+            # Vitrin kategorisinden (Lamba vb.) ger dönüş: doğrudan Marka Vitrinine
+            self._aktif_vitrin_kategori = None
+            self.vitrin.yenile()
+            self.stack.setCurrentIndex(SAYFA_VITRIN)
+        elif self._aktif_filtre_tipi is not None:
             self.stack.setCurrentIndex(SAYFA_FILTRE_VITRINI)
         else:
             self._aktif_marka = None
@@ -325,6 +357,7 @@ class StockScreen(QWidget):
             self._service,
             self._aktif_marka,
             self._aktif_filtre_tipi,
+            aktif_vitrin_kategori=self._aktif_vitrin_kategori,
             parent=self,
         )
         self._yukleme_thread.veri_hazir.connect(self._verileri_renderla)
@@ -394,11 +427,19 @@ class StockScreen(QWidget):
         self.tasiyici.adjustSize()
 
     def _pencere_ac_ve_ekle(self):
-        """Yeni ürün ekleme diyalogunu açar."""
-        dialog = UrunEkleDialog(parent=self.window())
+        """Yeni ürün ekleme diyalogunu açar.
+        Kullanıcının o an bulunduğu reyon (kategori veya marka) forma otomatik yansır.
+        """
+        # Aktif vitrin kategorisi varsa (Lamba Çeşitleri, Filtre Çeşitleri vb.) onu kullan
+        dialog = UrunEkleDialog(
+            parent=self.window(),
+            default_kategori=self._aktif_vitrin_kategori,
+        )
 
-        # Aktif marka varsa ComboBox'ı önceden seç
-        if self._aktif_marka and self._aktif_marka not in ("Tüm Markalar", "Diğer Markalar"):
+        # Aktif marka varsa ve kategori bazlı bir ekranda değilsek markayı seç
+        if (self._aktif_vitrin_kategori is None
+                and self._aktif_marka
+                and self._aktif_marka not in ("Tüm Markalar", "Diğer Markalar")):
             idx = dialog.input_marka.findText(self._aktif_marka)
             if idx >= 0:
                 dialog.input_marka.setCurrentIndex(idx)
@@ -417,6 +458,7 @@ class StockScreen(QWidget):
                 self.verileri_yukle()
             except ValueError as exc:
                 InfoBar.error("Hata", str(exc), parent=self.window())
+
 
     # ── Filtreleme ────────────────────────────────────────────────────────────
 

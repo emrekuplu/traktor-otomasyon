@@ -145,7 +145,7 @@ class UrunDuzenleDialog(QDialog):
         layout.addLayout(btn_layout)
 
     def _kategori_degisti(self, text: str):
-        if text == "Filtre Grubu":
+        if text in ("Filtre Aksamı", "Filtre Çeşitleri"):
             self.input_alt_kategori.show()
             self.lbl_alt_kategori.show()
         else:
@@ -195,7 +195,7 @@ class UrunDuzenleDialog(QDialog):
 class UrunEkleDialog(QDialog):
     """Yeni ürün ekleme diyalogu – yalnızca arayüz ve form verisi toplama."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, default_kategori: str | None = None):
         super().__init__(parent)
         self.setWindowTitle("Yeni Ürün Ekle")
         self.setFixedSize(440, 530)
@@ -232,6 +232,10 @@ class UrunEkleDialog(QDialog):
         form_layout.addRow(self.lbl_alt_kategori, self.input_alt_kategori)
 
         self.input_kategori.currentTextChanged.connect(self._kategori_degisti)
+
+        # Varsayılan kategori uygulanır (sinyal bağlandıktan sonra, alt menü da güncellenir)
+        if default_kategori and default_kategori in YEDEK_PARCA_KATEGORILERI:
+            self.input_kategori.setCurrentText(default_kategori)
         self._kategori_degisti(self.input_kategori.currentText())
 
         self.input_marka = ComboBox()
@@ -289,7 +293,7 @@ class UrunEkleDialog(QDialog):
         layout.addLayout(btn_layout)
 
     def _kategori_degisti(self, text: str):
-        if text == "Filtre Grubu":
+        if text in ("Filtre Aksamı", "Filtre Çeşitleri"):
             self.input_alt_kategori.show()
             self.lbl_alt_kategori.show()
         else:

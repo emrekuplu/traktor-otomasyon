@@ -68,6 +68,19 @@ class UrunRepository:
             )
             return [self._formatla_row(row) for row in cursor.fetchall()]
 
+    def kategoriye_gore_getir(self, kategori: str) -> list[dict]:
+        """Belirli ana kategoriye ait ürünleri döndürür (kategori kolonu)."""
+        with closing(DbManager.baglanti_al()) as conn, conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute(
+                f"SELECT {self._ORTAK_SUTUNLAR} FROM urunler "
+                "WHERE kategori = ? ORDER BY id DESC",
+                (kategori,),
+            )
+            return [self._formatla_row(row) for row in cursor.fetchall()]
+
+
     def diger_markalari_getir(self, ana_markalar: list[str]) -> list[dict]:
         """Ana markalar listesinde BULUNMAYAN veya 'Diğer' olan ürünleri döndürür."""
         yer_tutucu = ", ".join("?" * len(ana_markalar))
@@ -99,6 +112,16 @@ class UrunRepository:
                 "SELECT COALESCE(marka, 'Diğer'), COUNT(*) FROM urunler GROUP BY marka"
             ).fetchall()
             return {row[0]: row[1] for row in rows}
+
+    def kategori_sayilarini_getir(self) -> dict[str, int]:
+        """Her kategorideki ürün adedini {kategori: adet} dict olarak döndürür."""
+        with closing(DbManager.baglanti_al()) as conn, conn:
+            rows = conn.execute(
+                "SELECT COALESCE(kategori, 'Genel / Diğer'), COUNT(*) "
+                "FROM urunler GROUP BY kategori"
+            ).fetchall()
+            return {row[0]: row[1] for row in rows}
+
 
     def kpi_getir(self) -> dict:
         """

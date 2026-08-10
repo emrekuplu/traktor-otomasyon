@@ -22,6 +22,7 @@ from constants import (
     LOGOLAR_KLASORU
 )
 from services.urun_service import UrunService
+from core.events import event_bus
 
 
 class MarkaKarti(SimpleCardWidget):
@@ -136,7 +137,7 @@ class MarkaVitrini(QWidget):
 
     SUTUN_SAYISI = 3   # Grid sütun sayısı
 
-    def __init__(self, go_back, on_marka_sec, on_filtre_vitrini_sec, parent=None):
+    def __init__(self, go_back, on_marka_sec, on_filtre_vitrini_sec, on_lamba_vitrini_sec=None, parent=None):
         """
         on_marka_sec(marka: str | None) callback:
           - marka = "Tüm Markalar"  → hepsini göster
@@ -147,7 +148,12 @@ class MarkaVitrini(QWidget):
         self._go_back = go_back
         self._on_marka_sec = on_marka_sec
         self._on_filtre_vitrini_sec = on_filtre_vitrini_sec
+        self._on_lamba_vitrini_sec = on_lamba_vitrini_sec
         self._service = UrunService()
+
+        # ── EventBus: ürün eklendiğinde/silindiğinde/güncellendiğinde vitrin sayaçlarını yenile
+        event_bus.urun_degisti.connect(self.yenile)
+        event_bus.stok_degisti.connect(self.yenile)
 
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setStyleSheet(f"background-color: {BG_COLOR};")
@@ -232,6 +238,11 @@ class MarkaVitrini(QWidget):
 
         self.yenile()
 
+    def showEvent(self, event):
+        """Bu sayfa her gösterildiğinde (vitrine geri dönüşte) sayaçları tazele."""
+        super().showEvent(event)
+        self.yenile()
+
     def _filtrele(self, metin):
         metin = metin.lower()
         for i in range(self._grid_layout.count()):
@@ -252,7 +263,11 @@ class MarkaVitrini(QWidget):
             if item.widget():
                 item.widget().deleteLater()
 
+        # ── Marka bazlı sayılar (ANA_MARKALAR + Diğer + Tüm) ─────────────────
         sayilar = self._service.marka_sayilarini_getir()
+
+        # ── Kategori bazlı sayılar (Lamba Çeşitleri, Filtre Çeşitleri vb.) ───
+        kat_sayilar = self._service.kategori_sayilarini_getir()
 
         # Tüm ürün sayısı
         toplam = sum(sayilar.values())
@@ -302,22 +317,37 @@ class MarkaVitrini(QWidget):
             on_click=lambda: self._on_marka_sec("Tüm Markalar"),
         )
 
+        # Kategori bazlı sayılar (WHERE kategori = ?)
+        lamba_sayisi  = kat_sayilar.get("Lamba Çeşitleri", 0)
+        filtre_sayisi = kat_sayilar.get("Filtre Çeşitleri", 0)
+
         kart_filtreler = MarkaKarti(
             marka_adi="⚙️ Filtre Çeşitleri",
             emoji="⚙️",
-            bg="#fef3c7", # Dikkat çekici sıcak bir renk
+            bg="#fef3c7",
             fg="#92400e",
-            urun_sayisi=0, # Sayı göstermeye gerek yok
+            urun_sayisi=filtre_sayisi,
             on_click=self._on_filtre_vitrini_sec,
+        )
+
+        kart_lamba = MarkaKarti(
+            marka_adi="💡 Lamba Çeşitleri",
+            emoji="💡",
+            bg="#ecfdf5",
+            fg="#065f46",
+            urun_sayisi=lamba_sayisi,
+            on_click=self._on_lamba_vitrini_sec if self._on_lamba_vitrini_sec else lambda: None,
         )
 
         self._grid_layout.addWidget(kart_diger, idx_diger // self.SUTUN_SAYISI, idx_diger % self.SUTUN_SAYISI)
         self._grid_layout.addWidget(kart_tum,   idx_tum // self.SUTUN_SAYISI, idx_tum % self.SUTUN_SAYISI)
-        
-        # Filtreleri bir sonraki satırın ortasına yerleştir
+
+        # Son satırda: Lamba (sol) ve Filtre (orta)
         filtre_satir = (idx_tum // self.SUTUN_SAYISI) + 1
+        self._grid_layout.addWidget(kart_lamba,    filtre_satir, 0)
         self._grid_layout.addWidget(kart_filtreler, filtre_satir, 1)
 
         # Sütunlara eşit genişlik ver
         for c in range(self.SUTUN_SAYISI):
             self._grid_layout.setColumnStretch(c, 1)
+
