@@ -344,10 +344,18 @@ class StockScreen(QWidget):
         GUI thread'ini bloklamamak için tüm DB okuma işlemi QThread içinde yapılır.
         Veri hazır olduğunda _verileri_renderla slot'u tetiklenir.
         """
-        # Eğer önceki thread hâlâ çalışıyorsa iptal et
+        # Eğer önceki thread hâlâ çalışıyorsa, sinyallerini koparıp durdur
         if self._yukleme_thread and self._yukleme_thread.isRunning():
+            # Önce sinyalleri kopar – eski thread render slot'unu tetikleyemesin
+            try:
+                self._yukleme_thread.veri_hazir.disconnect()
+                self._yukleme_thread.hata_olustu.disconnect()
+                self._yukleme_thread.finished.disconnect()
+            except RuntimeError:
+                pass  # Sinyal zaten bağlı değilse güvenle geç
             self._yukleme_thread.quit()
-            self._yukleme_thread.wait(500)
+            self._yukleme_thread.wait(2000)  # En fazla 2 sn bekle
+        self._yukleme_thread = None
 
         # Yükleme göstergelerini etkinleştir
         self._yuklenme_basladi()

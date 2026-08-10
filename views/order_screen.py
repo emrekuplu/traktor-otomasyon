@@ -489,7 +489,8 @@ class OrderScreen(QWidget):
                 on_miktar_degis=self._sepet_miktar_degistir,
                 on_sil=self._sepetten_sil
             )
-            self.cart_layout.insertWidget(self.cart_layout.count() - 1, w)
+            safe_idx = max(0, self.cart_layout.count() - 1)
+            self.cart_layout.insertWidget(safe_idx, w)
 
         self.lbl_toplam.setText(f"Genel Toplam: {para_formatla(toplam)}")
 

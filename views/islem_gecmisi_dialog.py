@@ -419,7 +419,10 @@ class IslemGecmisiDialog(QDialog):
     def _tabloyu_guncelle(self):
         """Aktif filtreye göre veritabanından veri çekip tabloyu render eder."""
         # itemChanged sinyalini geçici olarak kapat (gereksiz tetiklenmesin)
-        self.tablo.itemChanged.disconnect(self._secim_guncelle)
+        try:
+            self.tablo.itemChanged.disconnect(self._secim_guncelle)
+        except RuntimeError:
+            pass  # Sinyal zaten bağlı değilse güvenle geç
 
         db_filtre = _FILTRE_DB[self._aktif_filtre]
         try:

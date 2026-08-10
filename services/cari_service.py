@@ -37,6 +37,28 @@ class CariService:
                 })
         return sonuclar
 
+    def cari_getir(self, cari_id: int) -> Dict[str, Any] | None:
+        """Belirtilen ID'ye sahip tek bir cariyi döndürür; bulunamazsa None."""
+        query = (
+            "SELECT id, ad_soyad, tip, telefon, bakiye, ozel_not, eklenme_tarihi "
+            "FROM cariler WHERE id = ?"
+        )
+        with closing(DbManager.baglanti_al()) as conn, conn:
+            cursor = conn.cursor()
+            cursor.execute(query, (cari_id,))
+            satir = cursor.fetchone()
+            if satir is None:
+                return None
+            return {
+                "id": satir[0],
+                "ad_soyad": satir[1],
+                "tip": satir[2],
+                "telefon": satir[3],
+                "bakiye": satir[4],
+                "ozel_not": satir[5],
+                "eklenme_tarihi": satir[6],
+            }
+
     def cari_ekle(self, ad_soyad: str, tip: str, telefon: str, ozel_not: str = "") -> Dict[str, Any]:
         """Yeni bir cari (Müşteri/Tedarikçi) ekler."""
         with closing(DbManager.baglanti_al()) as conn, conn:

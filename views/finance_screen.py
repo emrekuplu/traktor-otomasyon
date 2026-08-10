@@ -298,14 +298,10 @@ class FinanceScreen(QWidget):
     def _not_defteri_ac(self):
         if not self.secili_cari_id:
             return
-        # Güncel notu al
-        cariler = self._service.carileri_getir()
-        mevcut_not = ""
-        for c in cariler:
-            if c["id"] == self.secili_cari_id:
-                mevcut_not = c.get("ozel_not", "")
-                break
-        
+        # Sadece ilgili carinin verisini çek (tüm liste yerine)
+        cari = self._service.cari_getir(self.secili_cari_id)
+        mevcut_not = cari.get("ozel_not", "") if cari else ""
+
         dialog = CariNotDialog(self.secili_cari_id, self.secili_cari_adi, mevcut_not, self.window())
         dialog.exec_()
 
@@ -453,20 +449,21 @@ class FinanceScreen(QWidget):
     def _cari_detay_yukle(self):
         if not self.secili_cari_id:
             return
-            
-        # Güncel bakiyeyi ve notu almak için carileri tekrar çek
-        cariler = self._service.carileri_getir()
-        guncel_bakiye = 0.0
-        ozel_not = ""
-        tip = ""
-        telefon = ""
-        for c in cariler:
-            if c["id"] == self.secili_cari_id:
-                guncel_bakiye = c["bakiye"]
-                ozel_not = c.get("ozel_not", "")
-                tip = c.get("tip", "Müşteri")
-                telefon = c.get("telefon") or "Belirtilmedi"
-                break
+
+        # Sadece ilgili carinin verisini çek (tüm listeyi baştan çekmek yerine)
+        cari = self._service.cari_getir(self.secili_cari_id)
+        if cari is None:
+            # Cari silinmiş olabilir – detay panelini kapat
+            self.secili_cari_id = None
+            self.secili_cari_adi = ""
+            self.placeholder_widget.setVisible(True)
+            self.detay_widget.setVisible(False)
+            return
+
+        guncel_bakiye = cari.get("bakiye", 0.0) or 0.0
+        ozel_not      = cari.get("ozel_not", "") or ""
+        tip           = cari.get("tip", "Müşteri")
+        telefon       = cari.get("telefon") or "Belirtilmedi"
                 
         self.lbl_detay_isim.setText(f"{tip}: {self.secili_cari_adi} - Tel: {telefon}")
         

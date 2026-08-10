@@ -219,10 +219,16 @@ class DashboardScreen(QWidget):
             pass  # Hata durumunda sessizce geç
 
     def _kpi_urun_lbl(self, text: str):
-        self._kpi_urun.findChild(StrongBodyLabel).setText(text)
+        widget = self._kpi_urun.findChild(StrongBodyLabel)
+        if widget is not None:
+            widget.setText(text)
 
     def _kpi_deger_lbl(self, text: str):
-        self._kpi_deger.findChild(StrongBodyLabel).setText(text)
+        widget = self._kpi_deger.findChild(StrongBodyLabel)
+        if widget is not None:
+            widget.setText(text)
 
     def _kpi_kritik_lbl(self, text: str):
-        self._kpi_kritik.findChild(StrongBodyLabel).setText(text)
+        widget = self._kpi_kritik.findChild(StrongBodyLabel)
+        if widget is not None:
+            widget.setText(text)
